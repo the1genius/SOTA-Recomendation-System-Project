@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+pytest-cache-files-*/
+.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+data/raw/
+data/interim/
+data/processed/*.csv
+artifacts/*.joblib
+artifacts/*.pkl
+artifacts/*.pt
+artifacts/*.onnx
