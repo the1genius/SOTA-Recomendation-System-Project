@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Project root (rs-project/)
-_ROOT = Path(__file__).parent.parent.parent.parent.parent
+_ROOT = Path(__file__).parent.parent.parent.parent
 
 
 class Settings(BaseSettings):
