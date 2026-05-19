@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     )
 
     # Paths
-    datasets_dir: Path = _ROOT / "datasets"
+    datasets_dir: Path = _ROOT / "datasets" / "processed"
     artifacts_dir: Path = _ROOT / "artifacts"
 
     # Data generation

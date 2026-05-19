@@ -116,3 +116,22 @@ def make_session_loader(
     **kwargs,
 ) -> DataLoader:
     return DataLoader(SessionDataset(sessions, targets), batch_size=batch_size, shuffle=shuffle, **kwargs)
+
+
+def build_sessions(
+    df: pd.DataFrame,
+    min_length: int = 2,
+) -> tuple[list[list[int]], list[int]]:
+    """Build (history, next_item) pairs from per-user interaction sequences.
+
+    Each user's items are taken in row order (no timestamp available), so we
+    slide a growing-context window: history=[item_0..item_{i-1}], target=item_i.
+    """
+    sessions: list[list[int]] = []
+    targets: list[int] = []
+    for _, group in df.groupby("user_id"):
+        items = group["video_id"].tolist()
+        for i in range(min_length, len(items) + 1):
+            sessions.append(items[: i - 1])
+            targets.append(items[i - 1])
+    return sessions, targets
