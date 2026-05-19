@@ -41,5 +41,9 @@ class Settings(BaseSettings):
     # YouTube Data API v3 (optional — needed for youtube_fetch)
     youtube_api_key: str = ""
 
+    # Gemini (optional — needed for embed_videos and content_based recommender)
+    gemini_api_key: str = ""
+    gemini_embed_model: str = "models/text-embedding-004"
+
 
 settings = Settings()

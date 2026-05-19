@@ -12,16 +12,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from rs_project.config import settings
+from rs_project.model.content_based import ContentBasedRetriever
 
 _models: dict = {}
 _users: pd.DataFrame | None = None
 _videos: pd.DataFrame | None = None
 _interactions: pd.DataFrame | None = None
+_content_retriever: ContentBasedRetriever | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _users, _videos, _interactions
+    global _users, _videos, _interactions, _content_retriever
 
     for name in ("two_tower", "mtl_dcn", "transformer"):
         path = settings.artifacts_dir / f"{name}.pkl"
@@ -36,9 +38,17 @@ async def lifespan(app: FastAPI):
     except FileNotFoundError:
         pass
 
+    emb_path = settings.datasets_dir / "video_embeddings.npy"
+    ids_path = settings.datasets_dir / "video_embedding_ids.npy"
+    if emb_path.exists() and ids_path.exists():
+        try:
+            _content_retriever = ContentBasedRetriever(emb_path, ids_path)
+        except Exception as exc:
+            print(f"[warn] Could not load content embeddings: {exc}")
+
     yield
     _models.clear()
-    _users = _videos = _interactions = None
+    _users = _videos = _interactions = _content_retriever = None
 
 
 app = FastAPI(title="RS API", version="0.1.0", lifespan=lifespan)
@@ -93,6 +103,8 @@ class RecommendResponse(BaseModel):
 
 class SessionRecommendRequest(BaseModel):
     session: list[int]
+    watch_fractions: list[float] | None = None
+    model_name: str = "content_based"
     k: int = settings.top_k
 
 
@@ -129,7 +141,8 @@ def _video_row(video_id: int) -> VideoItem:
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "loaded_models": list(_models)}
+    extras = ["content_based"] if _content_retriever is not None else []
+    return {"status": "ok", "loaded_models": list(_models) + extras}
 
 
 @app.get("/users", response_model=dict)
@@ -220,7 +233,29 @@ def recommend_session(
     body: SessionRecommendRequest,
     user_id: int = 0,
 ):
-    """Return top-k next-item predictions given an explicit item session (transformer)."""
+    """Return top-k recommendations given an explicit item session.
+
+    Supports model_name: "content_based" (default) or "transformer".
+    """
+    if body.model_name == "content_based" or (
+        body.model_name == "transformer" and _content_retriever is not None and "transformer" not in _models
+    ):
+        if _content_retriever is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Content embeddings not loaded. Run embed_videos first.",
+            )
+        video_ids, scores = _content_retriever.recommend_from_session(
+            body.session,
+            watch_fractions=body.watch_fractions,
+            k=body.k,
+        )
+        items = [_video_row(vid) for vid in video_ids]
+        for item, score in zip(items, scores):
+            item.watch_score = max(0.0, min(1.0, float(score)))
+        return RecommendResponse(user_id=user_id, items=items)
+
+    # Transformer path
     model = _models.get("transformer")
     if model is None:
         raise HTTPException(status_code=503, detail="Transformer model not loaded.")
