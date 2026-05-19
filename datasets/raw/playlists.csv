@@ -1,0 +1,39 @@
+channel's topic,channel's name,channel's ID,Playlist's name,entretainment score,Max Amount,Playlist ID,Playlist decreption
+Chess,Gotham Chess,UCQHX6ViZmPsWiYSFAyS0a3Q,guess the elo,0.85,86,PLBRObSmbZluTLaLzvOwbOyS6SnnyWVyVT,The iconic show of GothamChess. Levy analyzes viewers' chess games and then tries to predict their chess rating. Chaos ensues.
+Chess,Gotham Chess,UCQHX6ViZmPsWiYSFAyS0a3Q,Road to GM Recaps,0.2,79,PLBRObSmbZluT8Sr0KWZisAyuvMxBSEVLy,recaps of the games and events related to levy's effort to become a GM in chess
+Chess,croissant,UCGYzFZHKFrMUYS9I1HQWN5Q,N/A,0.8,126,,Making Chess more exciting
+Chess,Remote chess academy,UCsKZ2yOsgfNxln8xH5WkGvg,guess the elo - puzzle...,0.35,17,PL9plvGjsxRk_DtFgL1YklnjSHF0vxcew5,"These chess puzzles determine your chess talent and chess rating level."
+Chess,Remote chess academy,UCsKZ2yOsgfNxln8xH5WkGvg,planing in chess,0.28,21,PL9plvGjsxRk-xgxkDluLx_EvOdfPqYwwQ,teaches how to plan strategies in chess
+Chess,Daniel Naroditsky,UCHP9CdeguNUI-_nBv_UXBhw,End games,0.18,18,PLT1F2nOxLHOfQI_hFiDnnWj4lb5KsviJ_,teaches chess endgame theory
+Chess,Daniel Naroditsky,UCHP9CdeguNUI-_nBv_UXBhw,GM puzzles,0.4,15,PLT1F2nOxLHOdj6kbKFHWKyIDfGKIlV9bg,show really hard chess puzzles and how to solve them
+Chess,Hikaru,UCweCc7bSMX5J4jEH7HFImng,disrespect speedrun,0.84,83,PL4KCWZ5Ti2H4hG-jl47VjKhEzzQnALSES,hikaru tries to win low level chess players while giving them an early advantage
+Chess,Hikaru,UCweCc7bSMX5J4jEH7HFImng,Master slowkaru edu...,0.45,39,PL4KCWZ5Ti2H4hFLv7HBwVzYflOrUZ3qum,Hikaru teaches chess principles by playing against low level players in a slow format
+Math-Science,3blue1brown,UCYO_jab_esuFRV4b17AJtAw,essence of calculus,0.12,12,PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr,A free course offering the core concept of Calculus with a visuals-first approach.
+Math-Science,3blue1brown,UCYO_jab_esuFRV4b17AJtAw,essence of linear algebra,0.1,16,PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab,A free course offering the core concept of linear algebra with a visuals-first approach.
+Math-Science,veritasium,UCHnyfMqiRRG1u-2MsSQLbXA,space,0.24,18,PLkahZjV5wKe-bi4kBx7b9rX80g6SMW78H,Explores major ideas about space astronomy cosmology and the universe.
+Math-Science,veritasium,UCHnyfMqiRRG1u-2MsSQLbXA,Controversies and misconceptions,0.37,31,PL772556F1EFC4D01C,Investigates scientific misconceptions debated ideas and counterintuitive truths.
+Math-Science,FloatHeadPhysics,UCGfFUc6eWxfbtjYeun6r9xg,special relativity intuition,0.08,17,PLawLaqps30oBmdbw_D-AI1RQUoCO7Wr1K,Gain a deep intuition of Einstein's special theory of relativity.
+Math-Science,FloatHeadPhysics,UCGfFUc6eWxfbtjYeun6r9xg,quantum mechanics,0.12,14,PLawLaqps30oCiv24vBDZeNM5nmJ157shS,Intuitively explore the birth of quantum mechanics.
+Math-Science,Kurzgesagt,UCsXVk37bltHxD1rDPwtNM8Q,immune system,0.16,16,,The immune system playlist.
+Math-Science,Kurzgesagt,UCsXVk37bltHxD1rDPwtNM8Q,nuclear,0.18,9,,Nuclear power playlist.
+Math-Science,AstroKobi,UCdl3ece6ZfQwsiLbMnh2bCw,My best videos,0.23,24,PLgGrt6RgGxHMwxXOvDQP2lcKqkJ6OfH6K,videos about physics the world and the universe.
+TECH,BBC News,NA,Science & Technology BBC News,0.67,100,PLS3XGZxi7cBVrIzO4HczA0Nn8Va8XSDue,Latest Science and Technology news and Explainers.
+TECH,ColorCode,UCHa8J-xnRYOg5VuudfWpBgg,25 things javascript developers,0.14,23,PL1PqvM2UQiMoGNTaxFMSK2cih633lpFKP,A practical JavaScript playlist focused on concepts and patterns.
+TECH,freeCodeCamp.org,UC8butISFwT-Wl7EV0hUK0BQ,ethical hacking,0.05,7,PLWKjhJtqVAbnklGh3FNRLECx_2D_vK3mu,A beginner-friendly ethical hacking and cybersecurity playlist.
+TECH,freeCodeCamp.org,UC8butISFwT-Wl7EV0hUK0BQ,python basics with sam,0.03,14,PLWKjhJtqVAbkmRvnFmOd4KhDdlK1oIq23,A beginner Python programming playlist.
+TECH,Programming with Mosh,UCWv7vMbMWH4-V0ZXdmDpPBA,Roadmaps,0.82,10,PLTjRvDozrdlx82aIrsHY_Ndr3mKGK4tgq,Career and learning roadmaps for software developers.
+TECH,Programming with Mosh,UCWv7vMbMWH4-V0ZXdmDpPBA,Back-end development,0.06,32,PLTjRvDozrdlynYXGUfyyMZdrQ0Sz27aud,A backend development playlist focused on building server-side applications and APIs.
+TECH,ByteByteGo,UCZgt6AzoyjslHTC9dz0UoTw,system design fundamentals,0.15,101,PLCRMIe5FDPsd0gVs500xeOewfySTsmEjf,Explains the core ideas behind scalable system design.
+TECH,AI search,UCIgnGlGkVRhd4qNFcEwLL4A,AI news & research,0.55,100,PLkCVZ6KlTpA9-47SpzZXMY1Je0CPi5Mg2,Covers recent developments in artificial intelligence.
+TECH,AI search,UCIgnGlGkVRhd4qNFcEwLL4A,educational series,0.04,10,PLkCVZ6KlTpA_A2QH46N83AOJYmahXvTLz,A more structured educational AI playlist.
+Fitness,Renaissance Periodization,UCfQgsKhHjSyRLOp9mnffqVg,exercise scientist,0.26,100,PLyqKj7LwU2RtpIW2YyP-Cfj1dvyBc2WOw,Science-based fitness videos explaining training muscle growth and recovery.
+Fitness,Jeff Nippard,UC68TLK0mAEzUyHx5x5k-S1Q,technique tuesday,0.1,32,PLp4G6oBUcv8yGQifkb4p_ZOoACPnYslx9,Technique-focused fitness playlist that breaks down how to perform exercises correctly.
+Fitness,Will Tennyson,UCB2wtYpfbCpYDc5TeTwuqFA,na,0.86,110,,Entertainment-heavy fitness and lifestyle videos.
+Fitness,PictureFit,UCadiU6WTKl65HUwEih1XLYg,muscle building essentials,0.31,33,PLbhqD5FDp3Z94gAsQnoSHcoNSJ1ymye2k,Explains the basic principles of building muscle in a simple animated style.
+Fitness,Browney,UC0r_-7jgl1yl0oWzGEJ6o3w,epic youtube videos,0.92,100,PLw-mT1z2U6pLPL1hwNnf76XyOkDSD8FNI,High-energy fitness challenge videos.
+Cooking,Nick DiGiovanni,UCMyOj6fhvKFMjxUCp3b_3gA,main channel,0.93,100,,Fast-paced cooking and food-entertainment videos.
+Cooking,Gordon Ramsay,UCIEv3lZ_tNXHzL3ox-_uUGQ,Hell's kitchen,0.55,47,PLTzMGnJjrsSzzAdTbshB52-50A43Bd2p2,A cooking competition playlist featuring intense kitchen challenges.
+Cooking,Joshua Weissman,UChBEbMKI1eCcejTtmI32UEw,international cuisine,0.37,34,PL4WiRZw8bmXvy4fQH9juU6aO24quLWbgS,A cooking playlist focused on dishes from different countries.
+Cooking,Adam Ragusea,UC9_p50tH3WmMslWRWKnM7dQ,cooking 101,0.017,13,PLWDQtIyZRZu1MlmN92VewPkqBka8_obNs,A beginner-friendly cooking fundamentals playlist.
+Cooking,Adam Ragusea,UC9_p50tH3WmMslWRWKnM7dQ,food media criticism,0.6,17,PLWDQtIyZRZu1oUdoY9ZLI1uCKUfbQaicS,A commentary playlist about food culture and cooking media.
+Cooking,Andy Cook,UCqNkn5PNeSqbQTAR5RP-L-Q,good classics,0.2,18,PLtKhTy-t6gAgJ68_kv7O2GOYM_ZrfRGVI,Classic meals from around the world.

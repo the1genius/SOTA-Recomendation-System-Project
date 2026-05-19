@@ -11,7 +11,7 @@ _ROOT = Path(__file__).parent.parent.parent.parent
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     top_k: int = 20
+
+    # YouTube Data API v3 (optional — needed for youtube_fetch)
+    youtube_api_key: str = ""
 
 
 settings = Settings()
