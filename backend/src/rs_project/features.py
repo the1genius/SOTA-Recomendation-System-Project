@@ -122,16 +122,30 @@ def build_sessions(
     df: pd.DataFrame,
     min_length: int = 2,
 ) -> tuple[list[list[int]], list[int]]:
-    """Build (history, next_item) pairs from per-user interaction sequences.
+    """Build (history, next_item) pairs for transformer training.
 
-    Each user's items are taken in row order (no timestamp available), so we
-    slide a growing-context window: history=[item_0..item_{i-1}], target=item_i.
+    If the DataFrame has session_id + step columns (produced by the v9 synthetic
+    generator) each (user, session) is treated as an independent sequence.
+    Otherwise items are grouped by user_id in row order.
     """
     sessions: list[list[int]] = []
     targets: list[int] = []
-    for _, group in df.groupby("user_id"):
-        items = group["video_id"].tolist()
-        for i in range(min_length, len(items) + 1):
-            sessions.append(items[: i - 1])
-            targets.append(items[i - 1])
+
+    if "session_id" in df.columns and "step" in df.columns:
+        grouped = (
+            df.sort_values(["user_id", "session_id", "step"])
+            .groupby(["user_id", "session_id"], sort=False)
+        )
+        for _, group in grouped:
+            items = group["video_id"].tolist()
+            for i in range(min_length, len(items) + 1):
+                sessions.append(items[: i - 1])
+                targets.append(items[i - 1])
+    else:
+        for _, group in df.groupby("user_id"):
+            items = group["video_id"].tolist()
+            for i in range(min_length, len(items) + 1):
+                sessions.append(items[: i - 1])
+                targets.append(items[i - 1])
+
     return sessions, targets
