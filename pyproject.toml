@@ -1,0 +1,28 @@
+# Root workspace — not a package itself, only holds tool config and workspace declaration.
+
+[tool.uv.workspace]
+members = ["backend"]
+
+# ── Linter / formatter ────────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]   # line length handled by formatter
+
+[tool.ruff.lint.isort]
+known-first-party = ["rs_project"]
+
+# ── Type checker ──────────────────────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.10"
+strict = true
+ignore_missing_imports = true   # torch stubs are incomplete
+exclude = ["^datasets/", "^artifacts/"]
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+asyncio_mode = "auto"
