@@ -1,1 +1,1 @@
-"""RS Project — Video Recommender System."""
+"""RS Project video recommender system."""

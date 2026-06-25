@@ -6,16 +6,30 @@ __pycache__/
 venv/
 dist/
 build/
+.pytest_cache/
+.ruff_cache/
 
 # Environment
 .env
 
+# Local agent/tooling state
+.claude/
+.docker/
+.memory/
+.preformence/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
 # Data & artifacts (generated)
 datasets/*.csv
 datasets/*.parquet
+datasets/processed/
 artifacts/*.pkl
 artifacts/*.pt
 artifacts/*.onnx
+artifacts/logs/
 
 # IDE
 .vscode/

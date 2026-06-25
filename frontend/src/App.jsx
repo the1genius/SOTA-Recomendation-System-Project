@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Bell,
+  Clock,
   Compass,
   Flame,
   Gamepad2,
@@ -8,6 +9,7 @@ import {
   Home,
   Menu,
   Mic,
+  MousePointerClick,
   PlaySquare,
   Search,
   UserCircle,
@@ -15,14 +17,15 @@ import {
 } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
+const RECOMMENDER_MODEL = import.meta.env.VITE_RECOMMENDER_MODEL ?? "hybrid";
+const RECOMMENDATION_COUNT = 60;
 const USER_TYPES = ["generalist", "specialist", "trend_follower"];
 const FALLBACK_THUMBNAILS = {
-  Tech: "https://i.ytimg.com/vi/rfscVS0vtbw/hqdefault.jpg",
-  Science: "https://i.ytimg.com/vi/aircAruvnKk/hqdefault.jpg",
-  Gaming: "https://i.ytimg.com/vi/MmB9b5njVbA/hqdefault.jpg",
-  Fitness: "https://i.ytimg.com/vi/ml6cT4AZdqI/hqdefault.jpg",
-  Music: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-  Education: "https://i.ytimg.com/vi/8mAITcNt710/hqdefault.jpg",
+  TECH: "https://i.ytimg.com/vi/0MHkepHN4uM/mqdefault.jpg",
+  Chess: "https://i.ytimg.com/vi/0baCL9wwJTA/mqdefault.jpg",
+  Fitness: "https://i.ytimg.com/vi/0he74WIcuDA/mqdefault.jpg",
+  "Math-Science": "https://i.ytimg.com/vi/WUvTyaaNkzM/mqdefault.jpg",
+  Cooking: "https://i.ytimg.com/vi/XqXgOFpr2Z4/mqdefault.jpg",
 };
 
 function App() {
@@ -31,8 +34,11 @@ function App() {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [userDetail, setUserDetail] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
+  const [trendingVideos, setTrendingVideos] = useState([]);
   const [activeTopic, setActiveTopic] = useState("All");
+  const [activeView, setActiveView] = useState("home");
   const [loading, setLoading] = useState(true);
+  const [trendingLoading, setTrendingLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -50,9 +56,10 @@ function App() {
   useEffect(() => {
     if (!selectedUserId) return;
     setLoading(true);
+    setActiveTopic("All");
     Promise.all([
       fetchJson(`/users/${selectedUserId}`),
-      fetchJson(`/recommend/${selectedUserId}?k=24`),
+      fetchJson(`/recommend/${selectedUserId}?k=${RECOMMENDATION_COUNT}&model_name=${RECOMMENDER_MODEL}`),
     ])
       .then(([detail, recs]) => {
         setUserDetail(detail);
@@ -62,6 +69,18 @@ function App() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [selectedUserId]);
+
+  useEffect(() => {
+    if (activeView !== "trending" || trendingVideos.length) return;
+    setTrendingLoading(true);
+    fetchJson(`/trending?k=${RECOMMENDATION_COUNT}`)
+      .then((payload) => {
+        setTrendingVideos(payload.items ?? []);
+        setError("");
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setTrendingLoading(false));
+  }, [activeView, trendingVideos.length]);
 
   const usersForType = useMemo(
     () => users.filter((user) => user.user_type === selectedType),
@@ -79,8 +98,14 @@ function App() {
     return recommendations.filter((video) => video.topic === activeTopic);
   }, [activeTopic, recommendations]);
 
+  useEffect(() => {
+    if (!topics.includes(activeTopic)) setActiveTopic("All");
+  }, [activeTopic, topics]);
+
   const user = userDetail?.user;
+  const userIdLabel = formatUserId(user?.user_id);
   const interests = useMemo(() => topicInterests(user), [user]);
+  const fullHistory = userDetail?.recent_history ?? [];
 
   function switchType(type) {
     setSelectedType(type);
@@ -92,19 +117,21 @@ function App() {
     <div className="app-shell">
       <TopBar user={user} />
       <div className="page">
-        <Sidebar />
+        <Sidebar activeView={activeView} setActiveView={setActiveView} />
         <main className="home">
-          <div className="chips" aria-label="Recommendation topics">
-            {topics.map((topic) => (
-              <button
-                className={topic === activeTopic ? "chip active" : "chip"}
-                key={topic}
-                onClick={() => setActiveTopic(topic)}
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
+          {activeView === "home" && (
+            <div className="chips" aria-label="Recommendation topics">
+              {topics.map((topic) => (
+                <button
+                  className={topic === activeTopic ? "chip active" : "chip"}
+                  key={topic}
+                  onClick={() => setActiveTopic(topic)}
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          )}
 
           <section className="user-stage">
             <div className="switcher">
@@ -133,9 +160,9 @@ function App() {
             </div>
 
             <div className="profile-card">
-              <div className="avatar">{user?.user_id?.slice(-2) ?? "--"}</div>
+              <div className="avatar">{userIdLabel ? userIdLabel.slice(-2) : "--"}</div>
               <div>
-                <h1>{user?.user_id ?? "Loading"}</h1>
+                <h1>{userIdLabel || "Loading"}</h1>
                 <p>
                   {formatType(user?.user_type)} | {user?.watcher_type ?? ""} |{" "}
                   {user?.primary_topic ?? ""}
@@ -146,10 +173,10 @@ function App() {
             <div className="history-card">
               <div className="panel-title">
                 <History size={18} />
-                <span>History</span>
+                <span>Recent History</span>
               </div>
               <div className="history-list">
-                {(userDetail?.recent_history ?? []).slice(-6).reverse().map((item) => (
+                {fullHistory.slice(-6).reverse().map((item) => (
                   <article key={`${item.session_id}-${item.timestamp}`} className="history-item">
                     <img src={item.thumbnail_url || thumbnailFallback(item)} alt="" />
                     <div>
@@ -174,7 +201,7 @@ function App() {
                       <em>{item.percent}%</em>
                     </div>
                     <div className="bar">
-                      <span style={{ width: `${item.percent > 0 ? Math.max(item.percent, 4) : 0}%` }} />
+                      <span style={{ width: `${item.percent}%` }} />
                     </div>
                   </div>
                 ))}
@@ -184,15 +211,17 @@ function App() {
 
           {error && <div className="error">{error}</div>}
 
-          <section className="feed" aria-busy={loading}>
-            {loading ? (
-              Array.from({ length: 12 }).map((_, index) => <VideoSkeleton key={index} />)
-            ) : filteredRecommendations.length ? (
-              filteredRecommendations.map((video) => <VideoCard key={video.video_id} video={video} />)
-            ) : (
-              <div className="empty-feed">No recommendations for this topic.</div>
-            )}
-          </section>
+          {activeView === "history" ? (
+            <HistoryView history={fullHistory} />
+          ) : activeView === "trending" ? (
+            <VideoGrid videos={trendingVideos} loading={trendingLoading} emptyText="No trending videos yet." />
+          ) : (
+            <VideoGrid
+              videos={filteredRecommendations}
+              loading={loading}
+              emptyText="No recommendations for this topic."
+            />
+          )}
         </main>
       </div>
     </div>
@@ -229,25 +258,29 @@ function TopBar({ user }) {
         </button>
         <button className="user-pill" aria-label="Current user">
           <UserCircle size={22} />
-          <span>{user?.user_id ?? "User"}</span>
+          <span>{formatUserId(user?.user_id) || "User"}</span>
         </button>
       </div>
     </header>
   );
 }
 
-function Sidebar() {
+function Sidebar({ activeView, setActiveView }) {
   const items = [
-    [Home, "Home"],
-    [Flame, "Trending"],
-    [PlaySquare, "Subscriptions"],
-    [History, "History"],
-    [Gamepad2, "Gaming"],
+    [Home, "Home", "home"],
+    [Flame, "Trending", "trending"],
+    [PlaySquare, "Subscriptions", null],
+    [History, "History", "history"],
+    [Gamepad2, "Chess", null],
   ];
   return (
     <aside className="sidebar">
-      {items.map(([Icon, label], index) => (
-        <button className={index === 0 ? "active" : ""} key={label}>
+      {items.map(([Icon, label, view]) => (
+        <button
+          key={label}
+          className={view && activeView === view ? "active" : ""}
+          onClick={() => view && setActiveView(view)}
+        >
           <Icon size={21} />
           <span>{label}</span>
         </button>
@@ -257,6 +290,14 @@ function Sidebar() {
 }
 
 function VideoCard({ video }) {
+  const avgWatchSec = Math.round(video.watch_score * video.duration_sec);
+  const clickPrediction =
+    video.click_score >= 0.62
+      ? { text: "Will click", cls: "pred-like" }
+      : video.click_score < 0.42
+        ? { text: "Lower click", cls: "pred-skip" }
+        : { text: "Maybe click", cls: "" };
+
   return (
     <article className="video-card">
       <div className="thumb-wrap">
@@ -268,15 +309,79 @@ function VideoCard({ video }) {
         <div>
           <h2>{video.title}</h2>
           <p>{video.channel_name}</p>
-          <p>
-            {formatViews(video.view_count)} views | click {Math.round(video.click_score * 100)}%
-          </p>
+          <p>{formatViews(video.view_count)} views</p>
+          <div className="pred-row">
+            <span className="pred-stat">
+              <MousePointerClick size={14} aria-hidden="true" />
+              {Math.round(video.click_score * 100)}%
+            </span>
+            <span className="pred-stat">
+              <Clock size={14} aria-hidden="true" />
+              {formatDuration(avgWatchSec)}
+            </span>
+            <span className={`pred-stat ${clickPrediction.cls}`}>
+              {clickPrediction.text}
+            </span>
+          </div>
           <div className="score-line">
             <span style={{ width: `${Math.round(video.watch_score * 100)}%` }} />
           </div>
         </div>
       </div>
     </article>
+  );
+}
+
+function VideoGrid({ videos, loading, emptyText }) {
+  return (
+    <section className="feed" aria-busy={loading}>
+      {loading ? (
+        Array.from({ length: 12 }).map((_, index) => <VideoSkeleton key={index} />)
+      ) : videos.length ? (
+        videos.map((video) => <VideoCard key={video.video_id} video={video} />)
+      ) : (
+        <div className="empty-feed">{emptyText}</div>
+      )}
+    </section>
+  );
+}
+
+function HistoryView({ history }) {
+  if (!history.length) {
+    return (
+      <div className="empty-feed" style={{ marginTop: 24 }}>
+        No watch history for this user yet.
+      </div>
+    );
+  }
+  return (
+    <section>
+      <div className="history-view-header">
+        <History size={20} />
+        <h2>Watch History</h2>
+        <span className="history-count">{history.length} videos</span>
+      </div>
+      <div className="feed">
+        {history.map((item, i) => (
+          <article key={`${item.video_id}-${i}`} className="video-card">
+            <div className="thumb-wrap">
+              <img src={item.thumbnail_url || thumbnailFallback(item)} alt={item.title} />
+            </div>
+            <div className="video-meta">
+              <div className="channel-avatar">{item.topic?.slice(0, 1) ?? "?"}</div>
+              <div>
+                <h2>{item.title}</h2>
+                <p>{item.topic}</p>
+                <p>Watched {Math.round(item.watch_fraction * 100)}%</p>
+                <div className="score-line">
+                  <span style={{ width: `${Math.round(item.watch_fraction * 100)}%` }} />
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -344,6 +449,10 @@ function formatType(value = "") {
   return value.replace("_", " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function formatUserId(value) {
+  return value == null ? "" : String(value);
+}
+
 function formatViews(value) {
   const count = Number(value ?? 0);
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
@@ -363,7 +472,7 @@ function formatDuration(seconds) {
 }
 
 function thumbnailFallback(video = {}) {
-  return FALLBACK_THUMBNAILS[video.topic] ?? FALLBACK_THUMBNAILS.Education;
+  return FALLBACK_THUMBNAILS[video.topic] ?? FALLBACK_THUMBNAILS.TECH;
 }
 
 export default App;

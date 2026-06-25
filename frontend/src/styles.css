@@ -531,6 +531,62 @@ button {
   }
 }
 
+/* ── Prediction stats row ─────────────────────────────────────────────────── */
+
+.pred-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 4px;
+}
+
+.pred-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3f3f3;
+  color: #444444;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.pred-like {
+  color: #1a6e2e;
+  background: #e6f4ea;
+}
+
+.pred-skip {
+  color: #8a1f11;
+  background: #ffe7e2;
+}
+
+/* ── History view ─────────────────────────────────────────────────────────── */
+
+.history-view-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 20px;
+}
+
+.history-view-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.history-count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #666666;
+  font-size: 13px;
+  font-weight: 650;
+}
+
 @media (max-width: 760px) {
   .topbar {
     grid-template-columns: 1fr auto;

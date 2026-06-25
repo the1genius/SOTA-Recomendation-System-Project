@@ -5,11 +5,25 @@ import torch.nn.functional as F
 from torch import nn
 
 from .base import Recommender
+from .training_utils import (
+    EarlyStopper,
+    default_device,
+    embedding_ids,
+    evaluating,
+    mlp,
+    reset_training_state,
+    run_training,
+    to_long,
+)
 
 
 class TwoTower(nn.Module, Recommender):
-    """Learns separate user and item towers and scores pairs by dot product."""
 
+    """
+    Purpose: Learn user and item towers for retrieval-style recommendation scoring.
+    Inputs: Constructor arguments documented on `__init__`, or subclass implementations.
+    Outputs: Instances of `TwoTower` for use in two-tower recommendation modeling.
+    """
     def __init__(
         self,
         num_users,
@@ -19,7 +33,13 @@ class TwoTower(nn.Module, Recommender):
         output_dim=64,
         dropout=0.0,
         normalize=True,
+        text_emb_matrix=None,
     ):
+        """
+        Purpose: Initialize `TwoTower` with its configuration and cached state.
+        Inputs: Instance state plus `num_users`, `num_items`, `embedding_dim`, `hidden_dims`, `output_dim`, `dropout`, `normalize`, `text_emb_matrix`.
+        Outputs: None; initializes instance attributes or test fixture state.
+        """
         super().__init__()
         self.num_users = num_users
         self.num_items = num_items
@@ -27,18 +47,48 @@ class TwoTower(nn.Module, Recommender):
 
         self.user_embedding = nn.Embedding(num_users, embedding_dim)
         self.item_embedding = nn.Embedding(num_items, embedding_dim)
-        self.user_tower = _mlp(embedding_dim, hidden_dims, output_dim, dropout)
-        self.item_tower = _mlp(embedding_dim, hidden_dims, output_dim, dropout)
+        self.user_tower = mlp(embedding_dim, hidden_dims, output_dim, dropout)
+        self.item_tower = mlp(embedding_dim, hidden_dims, output_dim, dropout)
+
+        if text_emb_matrix is not None:
+            text_tensor = torch.as_tensor(text_emb_matrix, dtype=torch.float32)
+            self.register_buffer("_text_emb", text_tensor)
+            self.text_proj = nn.Linear(text_tensor.shape[1], output_dim, bias=False)
+            self.text_weight = nn.Parameter(torch.tensor(1.0))
+        else:
+            self._text_emb = None
+            self.text_proj = None
+            self.text_weight = None
+        reset_training_state(self)
 
     def encode_users(self, user_ids):
-        vectors = self.user_tower(self.user_embedding(_long(user_ids, self.device)))
+        """
+        Purpose: Transform user ids into normalized user embeddings.
+        Inputs: Instance state plus `user_ids`.
+        Outputs: The computed value used by the caller.
+        """
+        ids = embedding_ids(user_ids, self.device)
+        vectors = self.user_tower(self.user_embedding(ids))
         return F.normalize(vectors, dim=-1) if self.normalize else vectors
 
     def encode_items(self, item_ids):
-        vectors = self.item_tower(self.item_embedding(_long(item_ids, self.device)))
+        """
+        Purpose: Transform item ids into normalized item embeddings.
+        Inputs: Instance state plus `item_ids`.
+        Outputs: The computed value used by the caller.
+        """
+        ids = embedding_ids(item_ids, self.device)
+        vectors = self.item_tower(self.item_embedding(ids))
+        if self.text_proj is not None:
+            vectors = vectors + self.text_weight * self.text_proj(self._text_emb[ids])
         return F.normalize(vectors, dim=-1) if self.normalize else vectors
 
     def forward(self, user_ids, item_ids):
+        """
+        Purpose: Compute the neural-network forward pass for the provided tensors.
+        Inputs: Instance state plus `user_ids`, `item_ids`.
+        Outputs: The computed value used by the caller.
+        """
         user_vectors = self.encode_users(user_ids)
         item_vectors = self.encode_items(item_ids)
         return (user_vectors * item_vectors).sum(dim=-1)
@@ -47,95 +97,88 @@ class TwoTower(nn.Module, Recommender):
         self,
         train_data,
         epochs=10,
-        lr=1e-3,
-        weight_decay=0.0,
-        loss_fn=None,
+        lr=5e-3,
+        weight_decay=1e-4,
         device=None,
+        validation_data=None,
+        early_stopping_patience=None,
+        early_stopping_min_delta=0.0,
+        restore_best_model=True,
         verbose=True,
     ):
-        self.to(device or _default_device())
+        """
+        Purpose: Train, adapt, or validate the model against the provided data interface.
+        Inputs: Instance state plus `train_data`, `epochs`, `lr`, `weight_decay`, `device`, `validation_data`, `early_stopping_patience`, `early_stopping_min_delta`, `restore_best_model`, `verbose`.
+        Outputs: The fitted model instance, or None for interface stubs that subclasses implement.
+        """
+        self.to(device or default_device())
         optimizer = torch.optim.AdamW(self.parameters(), lr=lr, weight_decay=weight_decay)
-        loss_fn = loss_fn or nn.MSELoss()
-        self.history = []
+        reset_training_state(self)
+        early_stopper = EarlyStopper(
+            self,
+            patience=early_stopping_patience,
+            min_delta=early_stopping_min_delta,
+            restore_best=restore_best_model,
+        )
 
-        for epoch in range(epochs):
-            self.train()
-            total_loss = 0.0
-            total_rows = 0
+        return run_training(
+            self,
+            epochs,
+            lambda: train_data,
+            self._batch_loss,
+            optimizer,
+            early_stopper,
+            (lambda: validation_data) if validation_data is not None else None,
+            verbose,
+        )
 
-            for batch in train_data:
-                users, items, targets = _interaction_batch(batch, self.device)
-                optimizer.zero_grad()
-                loss = loss_fn(self(users, items), targets)
-                loss.backward()
-                optimizer.step()
-
-                rows = targets.numel()
-                total_loss += loss.item() * rows
-                total_rows += rows
-
-            mean_loss = total_loss / max(total_rows, 1)
-            self.history.append(mean_loss)
-            if verbose:
-                print(f"epoch={epoch + 1} loss={mean_loss:.6f}")
-
-        return self
+    def _batch_loss(self, batch):
+        """
+        Purpose: Compute training loss and row count for one batch.
+        Inputs: Instance state plus `batch`.
+        Outputs: The computed value used by the caller.
+        """
+        neg_ids = to_long(batch["neg_id"], self.device)
+        mask = neg_ids >= 0
+        if mask.any():
+            users = to_long(batch["user_id"], self.device)[mask]
+            pos_items = to_long(batch["item_id"], self.device)[mask]
+            neg_items = neg_ids[mask]
+            loss = F.softplus(self(users, neg_items) - self(users, pos_items)).mean()
+            return loss, int(mask.sum().item())
+        return None, 0
 
     @torch.no_grad()
     def predict(self, user_ids, item_ids=None, batch_size=None, device=None):
+        """
+        Purpose: Produce recommendation scores or task predictions from model inputs.
+        Inputs: Instance state plus `user_ids`, `item_ids`, `batch_size`, `device`.
+        Outputs: Prediction tensors, score matrices, or task-output dictionaries for the supplied inputs.
+        """
         self.to(device or self.device)
-        self.eval()
+        with evaluating(self):
+            if item_ids is not None:
+                return self(user_ids, item_ids).cpu()
 
-        if item_ids is not None:
-            return self(user_ids, item_ids).cpu()
+            users = to_long(user_ids, self.device).reshape(-1)
+            if not users.numel():
+                return torch.empty((0, self.num_items), dtype=torch.float32)
+            all_items = torch.arange(self.num_items, device=self.device)
+            item_vectors = self.encode_items(all_items)
+            scores = []
+            step = batch_size or len(users)
 
-        users = _long(user_ids, self.device).reshape(-1)
-        all_items = torch.arange(self.num_items, device=self.device)
-        item_vectors = self.encode_items(all_items)
-        scores = []
+            for start in range(0, len(users), step):
+                user_vectors = self.encode_users(users[start : start + step])
+                scores.append(user_vectors @ item_vectors.T)
 
-        for start in range(0, len(users), batch_size or len(users)):
-            user_vectors = self.encode_users(users[start : start + (batch_size or len(users))])
-            scores.append(user_vectors @ item_vectors.T)
-
-        return torch.cat(scores).cpu()
+            return torch.cat(scores).cpu()
 
     @property
     def device(self):
+        """
+        Purpose: Return the PyTorch device that owns the model parameters.
+        Inputs: Instance or class state only; no external call arguments.
+        Outputs: The computed value used by the caller.
+        """
         return next(self.parameters()).device
-
-
-def _mlp(input_dim, hidden_dims, output_dim, dropout):
-    layers = []
-    dims = [input_dim, *hidden_dims]
-
-    for in_dim, out_dim in zip(dims, hidden_dims):
-        layers += [nn.Linear(in_dim, out_dim), nn.ReLU()]
-        if dropout:
-            layers.append(nn.Dropout(dropout))
-
-    layers.append(nn.Linear(dims[-1], output_dim))
-    return nn.Sequential(*layers)
-
-
-def _interaction_batch(batch, device):
-    if isinstance(batch, dict):
-        users = batch.get("user_id", batch.get("user_ids"))
-        items = batch.get("item_id", batch.get("item_ids"))
-        targets = batch.get("target", batch.get("targets", batch.get("rating", batch.get("label"))))
-    else:
-        users, items, targets = batch[:3]
-
-    return _long(users, device), _long(items, device), _float(targets, device)
-
-
-def _long(value, device):
-    return torch.as_tensor(value, dtype=torch.long, device=device)
-
-
-def _float(value, device):
-    return torch.as_tensor(value, dtype=torch.float32, device=device).reshape(-1)
-
-
-def _default_device():
-    return "cuda" if torch.cuda.is_available() else "cpu"
